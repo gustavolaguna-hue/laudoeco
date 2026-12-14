@@ -1960,12 +1960,12 @@ function buildRefMedidas(){
   m_ea_vmax: {
     unidade: ' m/s',
     nivelFn: v => _nivelEAAlto(v, C.ao.vmax),
-    textoRange: '<' + C.ao.vmax.leve
+    textoRange: '<' + String(C.ao.vmax.leve).replace('.', ',')
   },
   m_ea_gm: {
     unidade: ' mmHg',
     nivelFn: v => _nivelEAAlto(v, C.ao.gm),
-    textoRange: '<' + C.ao.gm.leve
+    textoRange: '<' + String(C.ao.gm.leve).replace('.', ',')
   },
   m_diast_esep: {
     unidade: ' cm/s',
@@ -2192,7 +2192,7 @@ function _dentroFaixa(v, min, max, minIncl, maxIncl){
   return true;
 }
 
-function fmtRef(n){ return String(Math.round(n * 10) / 10); }
+function fmtRef(n){ return String(Math.round(n * 10) / 10).replace('.', ','); }
 
 function avaliarMedida(fieldId, valor){
   const ref = REF_MEDIDAS[fieldId];
@@ -2290,7 +2290,7 @@ function calcular(){
   const g = id => { const v = parseFloat((document.getElementById(id)?.value||'').replace(',','.')); return isNaN(v)?null:v; };
   const set = (id,val,suf='') => {
     const el = document.getElementById(id);
-    if (el) el.textContent = val!==null ? val+(suf) : '—';
+    if (el) el.textContent = val!==null ? String(val).replace('.',',')+(suf) : '—';
   };
 
   const ddve=g('m_ddve'), dsve=g('m_dsve'), septo=g('m_septo'), parede=g('m_parede');
@@ -2754,7 +2754,7 @@ function atualizarPreview(){
           <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><b>Nome:</b> ${atual.nome||'—'}</span>
           <span style="white-space:nowrap"><b>Nasc:</b> ${fmtD(atual.dn)||'—'}</span>
           <span style="white-space:nowrap"><b>Exame:</b> ${fmtD(atual.data)||'—'}</span>
-          <span style="white-space:nowrap"><b>Alt:</b> ${atual.altura ? (atual.altura/100).toFixed(2).replace('.',',')+' m' : '—'}&nbsp;&nbsp;<b>Peso:</b> ${atual.peso ? atual.peso+' Kg' : '—'}</span>
+          <span style="white-space:nowrap"><b>Alt:</b> ${atual.altura ? (atual.altura/100).toFixed(2).replace('.',',')+' m' : '—'}&nbsp;&nbsp;<b>Peso:</b> ${atual.peso ? String(atual.peso).replace('.',',')+' Kg' : '—'}</span>
           <span style="white-space:nowrap"><b>Idade:</b> ${idade!==null?idade:'—'}</span>
           <span style="white-space:nowrap"><b>Reg:</b> ${atual.registro||'—'}</span>
         </div>
@@ -2847,8 +2847,8 @@ function renderDados(e){
     ['Data',       fmtD(e.data)],
     ['Nasc.',      e.dn ? fmtD(e.dn) : null],
     ['Altura',     e.altura ? e.altura+' cm' : null],
-    ['Peso',       e.peso ? e.peso+' kg' : null],
-    ['SC',         sc ? sc.toFixed(2)+' m²' : null],
+    ['Peso',       e.peso ? String(e.peso).replace('.',',')+' kg' : null],
+    ['SC',         sc ? sc.toFixed(2).replace('.',',')+' m²' : null],
   ].filter(Boolean).filter(([,v])=>v);
 
   const camposHTML = campos.map(([l,v])=>
@@ -3390,7 +3390,7 @@ function gerarHTMLLaudo(sigImg='', sigOffsetV=20, sigOffsetH=0){
         <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><b>Nome:</b> ${atual.nome||'—'}</span>
         <span style="white-space:nowrap"><b>Data Nasc:</b> ${fmtD(atual.dn)||'—'}</span>
         <span style="white-space:nowrap"><b>Data Exame:</b> ${fmtD(atual.data)||'—'}</span>
-        <span style="white-space:nowrap"><b>Altura:</b> ${atual.altura ? (atual.altura/100).toFixed(2).replace('.',',')+' m' : '—'}&nbsp;&nbsp;<b>Peso:</b> ${atual.peso ? atual.peso+' Kg' : '—'}</span>
+        <span style="white-space:nowrap"><b>Altura:</b> ${atual.altura ? (atual.altura/100).toFixed(2).replace('.',',')+' m' : '—'}&nbsp;&nbsp;<b>Peso:</b> ${atual.peso ? String(atual.peso).replace('.',',')+' Kg' : '—'}</span>
         <span style="white-space:nowrap"><b>Idade:</b> ${idade!==null ? idade : '—'}</span>
         <span style="white-space:nowrap"><b>Registro:</b> ${atual.registro||'—'}</span>
       </div>
@@ -4035,7 +4035,7 @@ function _renderExamesClinicaLista(porClinica, totalExames){
     return;
   }
   lista.innerHTML = porClinica.map(c=>{
-    const pct = totalExames>0 ? (c.exames/totalExames*100).toFixed(2) : '0.00';
+    const pct = totalExames>0 ? (c.exames/totalExames*100).toFixed(2).replace('.',',') : '0,00';
     return '<div class="fin-rclin-item">'
       + '<div class="fin-rclin-dot" style="background:'+(c.cor||'#64748b')+'"></div>'
       + '<div class="fin-rclin-info"><div class="fin-rclin-nome">'+c.nome+'</div><div class="fin-rclin-sub">Porcentagem</div></div>'
@@ -4052,7 +4052,7 @@ function _renderReceitaClinicaLista(porClinica, totalReceita){
     return;
   }
   lista.innerHTML = porClinica.map(c=>{
-    const pct = totalReceita>0 ? (c.receita/totalReceita*100).toFixed(2) : '0.00';
+    const pct = totalReceita>0 ? (c.receita/totalReceita*100).toFixed(2).replace('.',',') : '0,00';
     return '<div class="fin-rclin-item">'
       + '<div class="fin-rclin-dot" style="background:'+(c.cor||'#64748b')+'"></div>'
       + '<div class="fin-rclin-info"><div class="fin-rclin-nome">'+c.nome+'</div><div class="fin-rclin-sub">Porcentagem</div></div>'
