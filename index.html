@@ -913,8 +913,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
           <div class="m-row"><span class="m-lbl">Onda A</span><input class="m-inp" type="text" inputmode="decimal" autocomplete="nope" id="m_diast_a" oninput="calcular();marcar(this)" onkeydown="navKey(event,this)"><span class="m-unit">cm/s</span></div>
           <div class="m-row"><span class="m-lbl">e´ septal</span><input class="m-inp" type="text" inputmode="decimal" autocomplete="nope" id="m_diast_esep" oninput="calcular();marcar(this)" onkeydown="navKey(event,this)"><span class="m-unit">cm/s</span></div>
           <div class="m-row"><span class="m-lbl">e´ lateral</span><input class="m-inp" type="text" inputmode="decimal" autocomplete="nope" id="m_diast_elat" oninput="calcular();marcar(this)" onkeydown="navKey(event,this)"><span class="m-unit">cm/s</span></div>
+          <div class="m-row"><span class="m-lbl" title="Relação S/D da veia pulmonar (opcional — critério adicional da graduação)">S/D VP</span><input class="m-inp" type="text" inputmode="decimal" autocomplete="nope" id="m_diast_sd" oninput="calcular();marcar(this)" onkeydown="navKey(event,this)"><span class="m-unit"></span></div>
+          <div class="m-row"><span class="m-lbl" title="Tempo de relaxamento isovolumétrico (opcional — critério adicional da graduação)">IVRT</span><input class="m-inp" type="text" inputmode="decimal" autocomplete="nope" id="m_diast_ivrt" oninput="calcular();marcar(this)" onkeydown="navKey(event,this)"><span class="m-unit">ms</span></div>
           <div class="calc-row diast-grid" id="diast_ea_row" style="display:none;margin-top:6px"><span class="c-lbl">E/A</span><span class="c-val" id="c_diast_ea">—</span><span class="c-lbl" id="diast_ee_lbl" style="display:none">E/e´ médio</span><span class="c-val" id="c_diast_ee" style="display:none">—</span></div>
           <div class="calc-row diast-grid" id="diast_eesep_row" style="display:none;margin-top:2px"><span class="c-lbl">E/e´septal</span><span class="c-val" id="c_diast_eesep">—</span><span class="c-lbl">E/e´ lateral</span><span class="c-val" id="c_diast_eelat">—</span></div>
+          <div class="calc-row diast-grid" id="diast_emed_row" style="display:none;margin-top:2px"><span class="c-lbl">e´ médio</span><span class="c-val" id="c_diast_emed">—</span></div>
+          <div class="calc-row" id="diast_grau_row" style="display:none;margin-top:6px;align-items:center"><span class="c-lbl" title="Graduação automática da função diastólica e estimativa da PAE (ASE 2025, Figura 3)">Grau</span><span class="c-val em" id="c_diast_grau" style="text-align:right">—</span></div>
+          <div id="diast_grau_txt" style="display:none;font-size:10.5px;color:#64748b;line-height:1.35;margin-top:2px"></div>
         </div>
         <div class="sec">
           <div class="sec-ttl">Volume dos Átrios</div>
@@ -1794,6 +1799,8 @@ function atualizarTexto(fid){
         .replace('{DVI}',    mc('c_ea_dvi'))
         .replace('{AVA}',    mc('c_ea_ava'))
         .replace('{AVAI}',   mc('c_ea_avai'))
+        .replace('{EMEDIO}', mc('c_diast_emed').replace(' cm/s', ''))
+        .replace('{GRAUDIAST}', (() => { const t = (document.getElementById('c_diast_grau')?.textContent || '').split('·')[0].trim().toLowerCase(); return (t && t !== '—' && t !== 'indeterminado') ? t : '...'; })())
         .replace('{GRAUEA}', (() => { const t = (document.getElementById('c_ea_grau')?.textContent || '').trim().toLowerCase(); return ['discreto','moderado','importante'].includes(t) ? t : '...'; })());
   };
   let texto = '';
@@ -1850,7 +1857,9 @@ const REF_CONFIG_DEFAULT = {
   parede:    { F: { min: 6.0, max: 10, leve: 12, moderado: 15 }, M: { min: 6.0, max: 11, leve: 13, moderado: 16 } },
   asc:       { F: { max: 35, idxMax: 19 }, M: { max: 38, idxMax: 22 } },
   strain:    { limitrofeMin: 16, limitrofeMax: 18 },
-  eIdade:    { septal: { jovem: 7, meia: 6, idoso: 6 }, lateral: { jovem: 10, meia: 8, idoso: 7 } },
+  eIdade:    { septal: { jovem: 7, meia: 6, idoso: 6 }, lateral: { jovem: 10, meia: 8, idoso: 7 }, medio: { jovem: 9, meia: 7, idoso: 6.5 } },
+  trVel:     { max: 2.8 },
+  diastAux:  { sd: 0.67, ivrt: 70 },
   psvd:      { corte: 35 },
   vdBasal:   { max: 41, leve: 44, moderado: 49 },
   vdMedio:   { max: 35, leve: 38, moderado: 42 },
@@ -2000,6 +2009,18 @@ function buildRefMedidas(){
     nivelFn: v => _nivelEAAlto(v, C.ao.gm),
     textoRange: '<' + String(C.ao.gm.leve).replace('.', ',')
   },
+  m_vmax_it: {
+    unidade: ' m/s',
+    ambos: { abs: { max: C.trVel.max, maxIncl: false } }
+  },
+  m_diast_sd: {
+    unidade: '',
+    ambos: { abs: { min: C.diastAux.sd, minIncl: false } }
+  },
+  m_diast_ivrt: {
+    unidade: ' ms',
+    ambos: { abs: { min: C.diastAux.ivrt, minIncl: false } }
+  },
   m_diast_esep: {
     unidade: ' cm/s',
     porIdadeE: 'septal'
@@ -2068,16 +2089,22 @@ const REF_CONFIG_GROUPS = [
   ]},
   { titulo: 'Função diastólica', linhas: [
       { titulo: 'Relação E/A', unidade: '', campos: [
-          { path: 'ea.min', label: 'Alterado abaixo de' }, { path: 'ea.max', label: 'Alterado acima de' }
+          { path: 'ea.min', label: 'Reduzida (≤)' }, { path: 'ea.max', label: 'Elevada (≥ — restritivo)' }
       ]},
       { titulo: 'E/e´ médio', unidade: '', campos: [ { path: 'eeMedio.corte', label: 'Alterado a partir de' } ]},
       { titulo: 'E/e´ septal', unidade: '', campos: [ { path: 'eeSeptal.corte', label: 'Alterado a partir de' } ]},
       { titulo: 'E/e´ lateral', unidade: '', campos: [ { path: 'eeLateral.corte', label: 'Alterado a partir de' } ]},
       { titulo: 'e´ septal — corte por idade (relaxamento alterado)', unidade: 'cm/s', campos: [
-          { path: 'eIdade.septal.jovem', label: '< 40 anos: ≤' }, { path: 'eIdade.septal.meia', label: '40–65 anos: ≤' }, { path: 'eIdade.septal.idoso', label: '> 65 anos: ≤' }
+          { path: 'eIdade.septal.jovem', label: '< 40 anos: alterado abaixo de' }, { path: 'eIdade.septal.meia', label: '40–65 anos: alterado abaixo de' }, { path: 'eIdade.septal.idoso', label: '> 65 anos: alterado abaixo de' }
       ]},
+      { titulo: 'e´ médio — corte por idade (relaxamento alterado)', unidade: 'cm/s', campos: [
+          { path: 'eIdade.medio.jovem', label: '< 40 anos: alterado abaixo de' }, { path: 'eIdade.medio.meia', label: '40–65 anos: alterado abaixo de' }, { path: 'eIdade.medio.idoso', label: '> 65 anos: alterado abaixo de' }
+      ]},
+      { titulo: 'Vel IT (velocidade da insuficiência tricúspide)', unidade: 'm/s', campos: [ { path: 'trVel.max', label: 'Alterada a partir de' } ]},
+      { titulo: 'S/D da veia pulmonar', unidade: '', campos: [ { path: 'diastAux.sd', label: 'Alterado até (≤)' } ]},
+      { titulo: 'IVRT', unidade: 'ms', campos: [ { path: 'diastAux.ivrt', label: 'Alterado até (≤)' } ]},
       { titulo: 'e´ lateral — corte por idade (relaxamento alterado)', unidade: 'cm/s', campos: [
-          { path: 'eIdade.lateral.jovem', label: '< 40 anos: ≤' }, { path: 'eIdade.lateral.meia', label: '40–65 anos: ≤' }, { path: 'eIdade.lateral.idoso', label: '> 65 anos: ≤' }
+          { path: 'eIdade.lateral.jovem', label: '< 40 anos: alterado abaixo de' }, { path: 'eIdade.lateral.meia', label: '40–65 anos: alterado abaixo de' }, { path: 'eIdade.lateral.idoso', label: '> 65 anos: alterado abaixo de' }
       ]}
   ]},
   { titulo: 'Ventrículo direito', linhas: [
@@ -2225,7 +2252,65 @@ function _dentroFaixa(v, min, max, minIncl, maxIncl){
   return true;
 }
 
-function fmtRef(n){ return String(Math.round(n * 10) / 10).replace('.', ','); }
+function fmtRef(n){ return String(Math.round(n * 100) / 100).replace('.', ','); }
+
+// ── Função diastólica (ASE 2025): corte de e´ por idade (estrito) e graduação automática ──
+function _cutEIdade(tipo, idade){
+  const f = REF_CONFIG.eIdade[tipo];
+  return idade < 40 ? f.jovem : idade <= 65 ? f.meia : f.idoso;
+}
+function _eReduzido(tipo, v, idade){
+  if (v === null || v === undefined) return false;
+  if (idade === null || idade === undefined) return v <= ({ septal: 6, lateral: 7, medio: 6.5 })[tipo]; // cortes gerais (Figura 2)
+  return v < _cutEIdade(tipo, idade);
+}
+// d: {e,a,esep,elat,idade,vmaxIT,pad,psvd,vaei,sd,ivrt}  →  {chave,rotulo,pae} ou null
+function _graduarDiast(d, C){
+  if (d.e == null || (d.esep == null && d.elat == null)) return null;
+  const emedBoth = (d.esep != null && d.elat != null) ? (d.esep + d.elat) / 2 : null;
+  const emedEE = emedBoth != null ? emedBoth : (d.esep != null ? d.esep : d.elat);
+  const reduzido = _eReduzido('septal', d.esep, d.idade) || _eReduzido('lateral', d.elat, d.idade) || _eReduzido('medio', emedBoth, d.idade);
+  const eeAlto = (d.esep != null && d.esep !== 0 && d.e / d.esep >= C.eeSeptal.corte)
+              || (d.elat != null && d.elat !== 0 && d.e / d.elat >= C.eeLateral.corte)
+              || (emedEE != null && emedEE !== 0 && d.e / emedEE >= C.eeMedio.corte);
+  let trAlto = false;
+  if (d.vmaxIT != null) trAlto = (d.pad != null && d.psvd != null) ? d.psvd >= C.psvd.corte : d.vmaxIT >= C.trVel.max;
+  const n = [reduzido, eeAlto, trAlto].filter(Boolean).length;
+  const ea = (d.a != null && d.a !== 0) ? d.e / d.a : null;
+  const aux = [
+    d.sd   != null ? d.sd   <= C.diastAux.sd   : null,
+    d.vaei != null ? d.vaei >  C.vaei.leve     : null,
+    d.ivrt != null ? d.ivrt <= C.diastAux.ivrt : null
+  ];
+  const auxTem = aux.some(x => x !== null), auxPos = aux.some(x => x === true);
+  const fx = (v, c) => String(Number(v.toFixed(c))).replace('.', ',');
+  const partes = [
+    reduzido ? 'e´ reduzido' : 'e´ normal',
+    eeAlto ? 'E/e´ elevado' : 'E/e´ normal',
+    d.vmaxIT == null ? 'Vel IT não informada' : (trAlto ? 'Vel IT/PSVD elevada' : 'Vel IT/PSVD normal')
+  ];
+  if (ea !== null) partes.push('E/A ' + fx(ea, 2));
+  const auxPos2 = [];
+  if (aux[0] === true) auxPos2.push('S/D ≤' + String(C.diastAux.sd).replace('.', ','));
+  if (aux[1] === true) auxPos2.push('VAEi >' + C.vaei.leve);
+  if (aux[2] === true) auxPos2.push('IVRT ≤' + C.diastAux.ivrt + ' ms');
+  const motivo = partes.join(' · ') + (n >= 1 && n < 3 ? ' · critérios adicionais: ' + (auxPos2.length ? auxPos2.join(', ') : (auxTem ? 'nenhum alterado' : 'não informados')) : '');
+  const R = (chave, rotulo, pae) => ({ chave, rotulo, pae, motivo });
+  const elevada = () => {
+    if (ea === null) return R('indet', 'Indeterminado', 'elevada');
+    return ea >= C.ea.max ? R('g3', 'Grau 3', 'elevada') : R('g2', 'Grau 2', 'elevada');
+  };
+  if (n === 0) return R('normal', 'Normal', 'normal');
+  if (n === 3) return elevada();
+  if (n === 1 && reduzido) {
+    if (ea === null) return R('indet', 'Indeterminado', null);
+    if (ea <= C.ea.min) return R('g1', 'Grau 1', 'normal');
+  }
+  if (auxPos) return elevada();
+  if (!auxTem) return R('indet', 'Indeterminado', null);
+  return reduzido ? R('g1', 'Grau 1', 'normal') : R('normal', 'Normal', 'normal');
+}
+
 
 function avaliarMedida(fieldId, valor){
   const ref = REF_MEDIDAS[fieldId];
@@ -2241,8 +2326,8 @@ function avaliarMedida(fieldId, valor){
     if (idade === null) return { alterado: false, nivel: null, textoRange: '', unidade: ref.unidade };
     const faixa = REF_CONFIG.eIdade[ref.porIdadeE];
     const corte = idade < 40 ? faixa.jovem : idade <= 65 ? faixa.meia : faixa.idoso;
-    const alterado = valor <= corte;
-    return { alterado, nivel: alterado ? 'alterado' : null, textoRange: `≤${fmtRef(corte)}`, unidade: ref.unidade };
+    const alterado = valor < corte;
+    return { alterado, nivel: alterado ? 'alterado' : null, textoRange: `<${fmtRef(corte)}`, unidade: ref.unidade };
   }
 
   if (ref.strainMagnitude) {
@@ -2617,7 +2702,7 @@ function calcular(){
       if (hasEA) {
         const ea = e / a;
         set('c_diast_ea', ea.toFixed(2));
-        if (ea < REF_CONFIG.ea.min || ea > REF_CONFIG.ea.max) eaEl.classList.add('alt');
+        if (ea <= REF_CONFIG.ea.min || ea >= REF_CONFIG.ea.max) eaEl.classList.add('alt');
       } else {
         set('c_diast_ea', null);
       }
@@ -2682,6 +2767,35 @@ function calcular(){
     const psvdEl = document.getElementById('c_psvd');
     if (psvdEl) psvdEl.classList.remove('alt','alt-leve','alt-moderado','alt-importante');
     document.getElementById('psvd_row').style.display = 'none';
+  }
+
+  // Diastólica — e´ médio (idade) e graduação automática (ASE 2025, Figura 3)
+  { const idadeD = atual?.dn ? calcIdadeAnos(atual.dn) : null;
+    const eD = g('m_diast_e'), aD = g('m_diast_a'), esepD = g('m_diast_esep'), elatD = g('m_diast_elat');
+    const emedRow = document.getElementById('diast_emed_row'), emedEl = document.getElementById('c_diast_emed');
+    if (esepD !== null && elatD !== null) {
+      const em = (esepD + elatD) / 2;
+      set('c_diast_emed', em.toFixed(1), ' cm/s');
+      emedEl.classList.remove('alt');
+      if (_eReduzido('medio', em, idadeD)) emedEl.classList.add('alt');
+      emedRow.style.display = 'grid';
+    } else { emedRow.style.display = 'none'; emedEl.classList.remove('alt'); }
+
+    const scD = getSC(), v4 = g('m_vol4c'), v2 = g('m_vol2c');
+    const vaeiD = (v4 && v2 && scD) ? (v4 + v2) / 2 / scD : null;
+    const res = _graduarDiast({ e: eD, a: aD, esep: esepD, elat: elatD, idade: idadeD,
+      vmaxIT: g('m_vmax_it'), pad: g('m_pad'), psvd: g('m_vmax_it') !== null && g('m_pad') !== null ? 4 * g('m_vmax_it') * g('m_vmax_it') + g('m_pad') : null,
+      vaei: vaeiD, sd: g('m_diast_sd'), ivrt: g('m_diast_ivrt') }, REF_CONFIG);
+    const grauRow = document.getElementById('diast_grau_row'), grauEl = document.getElementById('c_diast_grau'), txtEl = document.getElementById('diast_grau_txt');
+    grauEl.classList.remove('alt','alt-leve','alt-moderado','alt-importante');
+    if (res) {
+      grauEl.textContent = res.rotulo + (res.pae ? ' · PAE ' + res.pae : '');
+      const cls = { g1: 'alt-leve', g2: 'alt-moderado', g3: 'alt-importante', indet: 'alt' }[res.chave];
+      if (cls) grauEl.classList.add(cls);
+      grauRow.style.display = '';
+      // Apenas auxiliar: mostra a interpretação; o código da frase é escolhido manualmente
+      if (txtEl) { txtEl.textContent = res.motivo; txtEl.style.display = ''; }
+    } else { grauEl.textContent = '—'; grauRow.style.display = 'none'; if (txtEl) txtEl.style.display = 'none'; }
   }
 
   // SC, IMC
@@ -2912,7 +3026,7 @@ function carregarForm(e){
    'm_ea_vmax','m_ea_gm','m_ea_vti','m_ea_grau',
    'm_ve_mapse','m_ve_onds','m_ve_strain',
    'm_vd_tapse','m_vd_onds','m_vd_fac','m_vd_dpdt','m_vd_basal','m_vd_medio','m_vd_long',
-   'm_diast_e','m_diast_a','m_diast_esep','m_diast_elat',
+   'm_diast_e','m_diast_a','m_diast_esep','m_diast_elat','m_diast_sd','m_diast_ivrt',
    'm_vmax_it',
    'm_pisa_vena','m_pisa_raio','m_pisa_val','m_pisa_vmax','m_pisa_vti'].forEach(id=>{
     const el = document.getElementById(id);
@@ -2958,7 +3072,7 @@ function coletarMedidas(){
    'm_ea_vmax','m_ea_gm','m_ea_vti','m_ea_grau',
    'm_ve_mapse','m_ve_onds','m_ve_strain',
    'm_vd_tapse','m_vd_onds','m_vd_fac','m_vd_dpdt','m_vd_basal','m_vd_medio','m_vd_long',
-   'm_diast_e','m_diast_a','m_diast_esep','m_diast_elat',
+   'm_diast_e','m_diast_a','m_diast_esep','m_diast_elat','m_diast_sd','m_diast_ivrt',
    'm_vmax_it','m_pad','m_dp_dt',
    'm_pisa_vena','m_pisa_raio','m_pisa_val','m_pisa_vmax','m_pisa_vti'].forEach(id=>{
     const el=document.getElementById(id); if(el) m[id]=el.value;
@@ -4579,7 +4693,7 @@ const VARS = [
     ['{FE_T}','FE Teicholz'],['{FE_E}','FE Encurtamento'],['{VOLD}','Vol diastólico'],['{VOLS}','Vol sistólico'],
     ['{VAE}','Vol AE médio'],['{VAEi}','Vol AE indexado (VAEi)'],['{VAD}','Vol AD'],['{VADi}','Vol AD indexado (VADi)'],['{MV}','Massa VE'],['{MV_SC}','Massa VE / SC'],
     ['{MV_ALT}','Massa VE / Altura'],['{ER}','Espessura relativa'],['{SC}','Superfície corporal'],['{IMC}','IMC'],
-    ['{GPAO}','GP Ao (gradiente de pico)'],['{DVI}','DVI (índice de velocidade)'],['{AVA}','AVA (área valva aórtica)'],['{AVAI}','AVAi (AVA indexada)'],['{GRAUEA}','Grau da estenose aórtica (discreto/moderado/importante)']
+    ['{GPAO}','GP Ao (gradiente de pico)'],['{DVI}','DVI (índice de velocidade)'],['{AVA}','AVA (área valva aórtica)'],['{AVAI}','AVAi (AVA indexada)'],['{EMEDIO}','e´ médio (septal+lateral)/2'],['{GRAUDIAST}','Grau da função diastólica (normal, grau 1, 2 ou 3)'],['{GRAUEA}','Grau da estenose aórtica (discreto/moderado/importante)']
   ]}
 ];
 
