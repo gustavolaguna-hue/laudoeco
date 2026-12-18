@@ -914,8 +914,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
           <div class="m-row"><span class="m-lbl">e´ septal</span><input class="m-inp" type="text" inputmode="decimal" autocomplete="nope" id="m_diast_esep" oninput="calcular();marcar(this)" onkeydown="navKey(event,this)"><span class="m-unit">cm/s</span></div>
           <div class="m-row"><span class="m-lbl">e´ lateral</span><input class="m-inp" type="text" inputmode="decimal" autocomplete="nope" id="m_diast_elat" oninput="calcular();marcar(this)" onkeydown="navKey(event,this)"><span class="m-unit">cm/s</span></div>
           <div class="m-row"><span class="m-lbl" title="Relação S/D da veia pulmonar (opcional — critério adicional da graduação)">S/D VP</span><input class="m-inp" type="text" inputmode="decimal" autocomplete="nope" id="m_diast_sd" oninput="calcular();marcar(this)" onkeydown="navKey(event,this)"><span class="m-unit"></span></div>
-          <div class="m-row"><span class="m-lbl" title="Tempo de relaxamento isovolumétrico (opcional — critério adicional da graduação)">IVRT</span><input class="m-inp" type="text" inputmode="decimal" autocomplete="nope" id="m_diast_ivrt" oninput="calcular();marcar(this)" onkeydown="navKey(event,this)"><span class="m-unit">ms</span></div>
-          <div class="calc-row diast-grid" id="diast_ea_row" style="display:none;margin-top:6px"><span class="c-lbl">E/A</span><span class="c-val" id="c_diast_ea">—</span><span class="c-lbl" id="diast_ee_lbl" style="display:none">E/e´ médio</span><span class="c-val" id="c_diast_ee" style="display:none">—</span></div>
+          <div class="m-row"><span class="m-lbl" title="Tempo de relaxamento isovolumétrico (opcional — critério adicional da graduação)">TRIV</span><input class="m-inp" type="text" inputmode="decimal" autocomplete="nope" id="m_diast_ivrt" oninput="calcular();marcar(this)" onkeydown="navKey(event,this)"><span class="m-unit">ms</span></div>
+          <div class="calc-row diast-grid" id="diast_ea_row" style="display:none;margin-top:6px"><span class="c-lbl">E/A</span><span class="c-val" id="c_diast_ea">—</span><span class="c-lbl" id="diast_ee_lbl" style="display:none">E/e´</span><span class="c-val" id="c_diast_ee" style="display:none">—</span></div>
           <div class="calc-row diast-grid" id="diast_eesep_row" style="display:none;margin-top:2px"><span class="c-lbl">E/e´septal</span><span class="c-val" id="c_diast_eesep">—</span><span class="c-lbl">E/e´ lateral</span><span class="c-val" id="c_diast_eelat">—</span></div>
           <div class="calc-row diast-grid" id="diast_emed_row" style="display:none;margin-top:2px"><span class="c-lbl">e´ médio</span><span class="c-val" id="c_diast_emed">—</span></div>
           <div class="calc-row" id="diast_grau_row" style="display:none;margin-top:6px;align-items:center"><span class="c-lbl" title="Graduação automática da função diastólica e estimativa da PAE (ASE 2025, Figura 3)">Grau</span><span class="c-val em" id="c_diast_grau" style="text-align:right">—</span></div>
@@ -2102,7 +2102,7 @@ const REF_CONFIG_GROUPS = [
       ]},
       { titulo: 'Vel IT (velocidade da insuficiência tricúspide)', unidade: 'm/s', campos: [ { path: 'trVel.max', label: 'Alterada a partir de' } ]},
       { titulo: 'S/D da veia pulmonar', unidade: '', campos: [ { path: 'diastAux.sd', label: 'Alterado até (≤)' } ]},
-      { titulo: 'IVRT', unidade: 'ms', campos: [ { path: 'diastAux.ivrt', label: 'Alterado até (≤)' } ]},
+      { titulo: 'TRIV — tempo de relaxamento isovolumétrico', unidade: 'ms', campos: [ { path: 'diastAux.ivrt', label: 'Alterado até (≤)' } ]},
       { titulo: 'e´ lateral — corte por idade (relaxamento alterado)', unidade: 'cm/s', campos: [
           { path: 'eIdade.lateral.jovem', label: '< 40 anos: alterado abaixo de' }, { path: 'eIdade.lateral.meia', label: '40–65 anos: alterado abaixo de' }, { path: 'eIdade.lateral.idoso', label: '> 65 anos: alterado abaixo de' }
       ]}
@@ -2293,7 +2293,7 @@ function _graduarDiast(d, C){
   const auxPos2 = [];
   if (aux[0] === true) auxPos2.push('S/D ≤' + String(C.diastAux.sd).replace('.', ','));
   if (aux[1] === true) auxPos2.push('VAEi >' + C.vaei.leve);
-  if (aux[2] === true) auxPos2.push('IVRT ≤' + C.diastAux.ivrt + ' ms');
+  if (aux[2] === true) auxPos2.push('TRIV ≤' + C.diastAux.ivrt + ' ms');
   const motivo = partes.join(' · ') + (n >= 1 && n < 3 ? ' · critérios adicionais: ' + (auxPos2.length ? auxPos2.join(', ') : (auxTem ? 'nenhum alterado' : 'não informados')) : '');
   const R = (chave, rotulo, pae) => ({ chave, rotulo, pae, motivo });
   const elevada = () => {
@@ -2775,7 +2775,7 @@ function calcular(){
     const emedRow = document.getElementById('diast_emed_row'), emedEl = document.getElementById('c_diast_emed');
     if (esepD !== null && elatD !== null) {
       const em = (esepD + elatD) / 2;
-      set('c_diast_emed', em.toFixed(1), ' cm/s');
+      set('c_diast_emed', em.toFixed(1));
       emedEl.classList.remove('alt');
       if (_eReduzido('medio', em, idadeD)) emedEl.classList.add('alt');
       emedRow.style.display = 'grid';
