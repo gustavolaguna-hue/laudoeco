@@ -2322,7 +2322,7 @@ function avaliarMedida(fieldId, valor){
   }
 
   if (ref.porIdadeE) {
-    const idade = atual?.dn ? calcIdadeAnos(atual.dn) : null;
+    const idade = _idadeExame(atual);
     if (idade === null) return { alterado: false, nivel: null, textoRange: '', unidade: ref.unidade };
     const faixa = REF_CONFIG.eIdade[ref.porIdadeE];
     const corte = idade < 40 ? faixa.jovem : idade <= 65 ? faixa.meia : faixa.idoso;
@@ -2770,7 +2770,7 @@ function calcular(){
   }
 
   // Diastólica — e´ médio (idade) e graduação automática (ASE 2025, Figura 3)
-  { const idadeD = atual?.dn ? calcIdadeAnos(atual.dn) : null;
+  { const idadeD = _idadeExame(atual);
     const eD = g('m_diast_e'), aD = g('m_diast_a'), esepD = g('m_diast_esep'), elatD = g('m_diast_elat');
     const emedRow = document.getElementById('diast_emed_row'), emedEl = document.getElementById('c_diast_emed');
     if (esepD !== null && elatD !== null) {
@@ -2831,7 +2831,7 @@ function atualizarPreview(){
   const mc  = id => { const el=document.getElementById(id); return (el&&el.textContent!=='—')?el.textContent.trim():''; };
   const gt  = id => getTexto(id);
 
-  const idade   = atual.dn ? calcIdadeAnos(atual.dn) : null;
+  const idade   = _idadeExame(atual);
   const feTeich = mc('c_fe_t');
   const feSimp  = mv('m_fe_simp');
   const feStr   = feSimp ? `FE(Simp): ${feSimp}%` : (feTeich ? `FE(Teich): ${feTeich}` : '');
@@ -2983,7 +2983,7 @@ function navKey(e, el){
 // ============================================================
 function renderDados(e){
   const sc = getSC();
-  const idade = e.dn ? calcIdadeAnos(e.dn) : null;
+  const idade = _idadeExame(e);
   const cl = e.clinica_id ? clinicas.find(c => c.id === e.clinica_id) : null;
   const clCor = cl?.cor || '#94a3b8';
   const med = e.medico_id ? medicos.find(m => m.id === e.medico_id) : null;
@@ -3422,7 +3422,7 @@ function gerarHTMLLaudo(sigImg='', sigOffsetV=20, sigOffsetH=0){
   const mc  = id => { const el=document.getElementById(id); return (el&&el.textContent!=='—')?el.textContent.trim():''; };
   const gt  = id => getTexto(id);
 
-  const idade   = atual.dn ? calcIdadeAnos(atual.dn) : null;
+  const idade   = _idadeExame(atual);
   const feTeich = mc('c_fe_t');
   const feSimp  = mv('m_fe_simp');
   const feStr   = feSimp ? `FE (Simpson): ${feSimp}%` : (feTeich ? `FE(Teich): ${feTeich}` : '');
@@ -4568,9 +4568,9 @@ function renderLista(cid,arr,vzid){
   if(!arr.length){ el.innerHTML=''; if(vz)vz.style.display=''; }
   else { el.innerHTML=arr.map(rowHTML).join(''); if(vz)vz.style.display='none'; }
 }
-function calcIdade(dn){
+function calcIdade(dn, ref){
   if(!dn) return null;
-  const n=new Date(dn+'T00:00:00'), h=new Date();
+  const n=new Date(dn+'T00:00:00'), h=ref?new Date(String(ref).slice(0,10)+'T00:00:00'):new Date();
   let a=h.getFullYear()-n.getFullYear();
   if(h.getMonth()<n.getMonth()||(h.getMonth()===n.getMonth()&&h.getDate()<n.getDate())) a--;
   return a>=0?a:null;
@@ -4582,7 +4582,7 @@ function rowHTML(e){
   const bl=e.status==='concluido'?'Concluído':'Pendente';
   const cl=e.clinica_id?clinicas.find(c=>c.id===e.clinica_id):null;
   const cor=cl?.cor?{bg:cl.cor+'22',fg:cl.cor}:avaCor(e.nome);
-  const idade=calcIdade(e.dn);
+  const idade=calcIdade(e.dn,_dataConc(e));
   const sexoAbrev=e.sexo==='Masculino'?'M':e.sexo==='Feminino'?'F':null;
   const med=e.medico_id?medicos.find(m=>m.id===e.medico_id):null;
   const subParts=[idade!=null?idade+' anos':null, sexoAbrev, cl?.nome||null].filter(Boolean);
@@ -5100,13 +5100,21 @@ async function _cboMedicoCriar(){
 }
 
 function fmtD(iso){ if(!iso)return'—'; const[y,m,d]=iso.split('-'); return`${d}/${m}/${y}`; }
-function calcIdadeAnos(dn){
+// Idade em anos completos na data de referência (YYYY-MM-DD); sem referência usa hoje.
+// Para um exame, use _idadeExame(e): considera a data em que o exame foi feito.
+function calcIdadeAnos(dn, ref){
   if(!dn)return null;
-  const h=new Date(), n=new Date(dn);
+  const h = ref ? new Date(String(ref).slice(0,10)+'T00:00:00') : new Date();
+  const n = new Date(String(dn).slice(0,10)+'T00:00:00');
+  if(isNaN(h)||isNaN(n)) return null;
   let a=h.getFullYear()-n.getFullYear();
   const mm=h.getMonth()-n.getMonth();
   if(mm<0||(mm===0&&h.getDate()<n.getDate()))a--;
   return a;
+}
+function _idadeExame(e){
+  if(!e||!e.dn) return null;
+  return calcIdadeAnos(e.dn, _dataConc(e));
 }
 function avaCor(nome){
   const p=[{bg:'#dbeafe',fg:'#1e40af'},{bg:'#dcfce7',fg:'#15803d'},
